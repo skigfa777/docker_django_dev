@@ -1,0 +1,14 @@
+{
+    "Servers": {
+        "1": {
+            "Name": "postgres_django",
+            "Group": "Servers",
+            "Host": "postgres_db",
+            "Port": 5432,
+            "MaintenanceDB": "django",
+            "Username": "django",
+            "Password": "django",
+            "SSLMode": "prefer"
+        }
+    }
+}

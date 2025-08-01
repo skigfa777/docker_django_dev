@@ -1,0 +1,79 @@
+volumes:
+  pgdata:
+  pgdata-admin:
+  django_app:
+  django_static:
+  django_media:
+
+networks:
+  django_network:
+    driver: bridge
+
+services:
+  django_app:
+    env_file:
+      - .env
+    build:
+      context: .
+    ports:
+      - '8004:8000'
+    container_name: django_app
+    volumes:
+      - django_app:/app
+      - django_static:/app/staticfiles
+      - django_media:/app/media
+    depends_on:
+      - postgres_db
+    networks:
+      - django_network
+
+  nginx_web:
+    container_name: nginx_web
+    image: nginx:stable-alpine
+    restart: always
+    ports:
+      - "82:80"
+    volumes:
+      - ./nginx/:/etc/nginx/conf.d:ro # настройки для nginx = nginx/django.conf
+      - django_static:/app/staticfiles:ro # static для django 
+      - django_media:/app/media:ro 
+    links:
+      - django_app  
+    depends_on:
+      - django_app
+    networks:
+      - django_network
+
+  postgres_db:
+    image: postgres:alpine
+    container_name: postgres_db
+    restart: always
+    ports:
+      - "5435:5432" # 5435 на хосте, 5432 в контейнере
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data/
+    networks:
+      - django_network
+
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "8084:80"
+    volumes:
+      - pgdata-admin:/var/lib/pgadmin
+      - ./pgadmin_servers.json:/pgadmin4/servers.json #настройки подключения pgadmin к бд
+    depends_on:
+      - postgres_db
+    networks:
+       - django_network
